@@ -3,6 +3,15 @@
 跨平台（Windows 11 / Linux）USB 驗證 GUI：選擇裝置 → 自動 reset → 偵測是否重新枚舉並可溝通，
 每次測試記錄時間與狀態，可設定次數或無限次，並可匯出 logs。僅使用 Python 標準庫（tkinter）。
 
+## 專案內容
+| 檔案 | 說明 |
+|---|---|
+| `usb_reset_tester.py` | 主程式 |
+| `build_exe.bat` | Windows 一鍵打包 exe（PyInstaller） |
+| `.github/workflows/build-exe.yml` | GitHub Actions 雲端打包 exe |
+| `usb-reset-tester.skill` | 給 AI 使用的技能包（見下方說明） |
+| `README.md` | 本說明 |
+
 ## 執行
 ```bash
 # Linux（需 root；缺 tkinter 時: sudo apt install python3-tk）
@@ -35,12 +44,25 @@ python usb_reset_tester.py
 - 測試中自動寫入 `usb_reset_logs/*.csv`（exe 模式下位於 exe 旁）。
 - 「匯出 Logs」可另存 CSV 或 TXT。
 
-## 已知限制
-- 尚未在所有真實硬體組合上實測（Windows CYCLE_PORT、Linux ioctl、Pico 韌體）。
-- 無法調整 bus reset 寬度（由 host / hub 硬體決定）。
-- 多次 reset 之間一定會重新枚舉；若要連續脈衝且不枚舉，請用 `pico_reset_pulser/`。
-- 需要系統管理員 / root 權限；未簽章 exe 可能被 SmartScreen 或防毒軟體警告。
+## AI 技能包：usb-reset-tester.skill
+給 Claude 等 AI 助理使用的 skill，安裝後只要對話中提到本專案（USB reset 測試、重新枚舉、
+bus reset 寬度、sniffer 看不到 reset、CYCLE_PORT、exe 打包、修改或發佈此專案等），AI 就會自動套用，
+不必每次重新說明專案背景。
 
-## pico_reset_pulser（選配）
-Raspberry Pi Pico 產生 SE0 脈衝（N 次、寬度與間隔可調，不枚舉）。接線與用法見 `pico_reset_pulser/main.py` 檔頭，
-PC 端：`python pc_pulse.py 3 10 1`（需 `pip install pyserial`）。
+**內容**
+- `SKILL.md`：觸發條件、六條不可退步的規則（PASS 需有重新枚舉證據、計時定義、前置檢查時機、
+  exe 路徑與 stdin 問題、批次檔須為 ASCII+CRLF、不承諾作業系統做不到的事）、常見任務、已知限制。
+- `references/architecture.md`：程式架構、backend 介面、單次測試流程、v1.0.0 各檔案雜湊。
+- `references/hardware-limits.md`：bus reset 寬度由誰決定、多次 reset 的限制、「sniffer 看不到 reset」排查步驟。
+- `assets/v1.0.0/`：本版本程式與打包檔的快照。
+
+**安裝**：下載 `usb-reset-tester.skill`，於 Claude 的 Skills 管理頁面上傳（實際選單名稱依版本與組織設定而異）。
+
+**維護**：每次發佈新版本時，需同步更新 skill 內的 `assets/` 快照與 `references/architecture.md` 的雜湊表，
+重新打包後再一起 commit，避免 skill 描述的版本與實際程式不一致。
+
+## 已知限制
+- 尚未在所有真實硬體組合上實測（Windows CYCLE_PORT、Linux ioctl）。
+- 無法調整 bus reset 寬度（由 host / hub 硬體決定）。
+- 多次 reset 之間一定會重新枚舉；連續脈衝且不枚舉需要外部可程式化的 USB host 硬體，本專案不含。
+- 需要系統管理員 / root 權限；未簽章 exe 可能被 SmartScreen 或防毒軟體警告。
